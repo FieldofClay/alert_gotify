@@ -61,6 +61,14 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: alert_gotify-${{ env.TAG_NAME }}.tar.gz
+
+      - name: Normalize Splunk versions
+        id: splunkbase_versions
+        run: |
+          SPLUNKBASE_VERSIONS=$(echo "${{ vars.SPLUNK_VERSIONS }}" \
+            | tr ',' '\n' | tr -d ' ' | cut -d. -f1-2 | awk 'NF && !seen[$0]++' | paste -sd, -)
+          echo "Splunkbase versions: $SPLUNKBASE_VERSIONS"
+          echo "versions=$SPLUNKBASE_VERSIONS" >> $GITHUB_OUTPUT
       
       - name: Publish to Splunkbase
         if: vars.SPLUNKBASE_APP_ID != ''
@@ -70,5 +78,5 @@ jobs:
             --username ${{ secrets.SPLUNKBASE_USERNAME }} \
             --password "${{ secrets.SPLUNKBASE_PASSWORD }}" \
             --app-id ${{ vars.SPLUNKBASE_APP_ID }} \
-            --splunk-versions ${{ vars.SPLUNK_VERSIONS }} \
+            --splunk-versions ${{ steps.splunkbase_versions.outputs.versions }} \
             --cim-versions ${{ vars.CIM_VERSIONS }}
